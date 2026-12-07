@@ -1,0 +1,11 @@
+@EquipmentBorrowing.Api_HostAddress = http://localhost:5252
+
+GET {{EquipmentBorrowing.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{EquipmentBorrowing.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
