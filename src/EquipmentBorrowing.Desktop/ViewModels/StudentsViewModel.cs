@@ -5,15 +5,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using EquipmentBorrowing.Application.Services;
+using EquipmentBorrowing.Desktop.Services;
 using EquipmentBorrowing.Domain;
 
 namespace EquipmentBorrowing.Desktop.ViewModels;
 
 public partial class StudentsViewModel : ObservableObject
 {
-    private readonly StudentManagementService _studentService;
-    private readonly BorrowingQueryService _queryService;
+    private readonly EquipmentBorrowingApiClient _apiClient;
     private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _historyCts;
 
@@ -36,12 +35,9 @@ public partial class StudentsViewModel : ObservableObject
     [ObservableProperty] private string _statusMessage = string.Empty;
     [ObservableProperty] private bool _isSuccess;
 
-    public StudentsViewModel(
-        StudentManagementService studentService,
-        BorrowingQueryService queryService)
+    public StudentsViewModel(EquipmentBorrowingApiClient apiClient)
     {
-        _studentService = studentService;
-        _queryService = queryService;
+        _apiClient = apiClient;
     }
 
     partial void OnSelectedStudentChanged(Student? value)
@@ -76,7 +72,7 @@ public partial class StudentsViewModel : ObservableObject
         try
         {
             var selectedId = SelectedStudent?.Id;
-            var students = await _queryService.GetAllStudentsAsync(token);
+            var students = await _apiClient.GetStudentsAsync(null, token);
 
             if (token.IsCancellationRequested)
                 return;
@@ -86,16 +82,23 @@ public partial class StudentsViewModel : ObservableObject
 
             if (selectedId.HasValue)
                 SelectedStudent = Students.FirstOrDefault(s => s.Id == selectedId.Value);
+
+            if (StatusMessage.StartsWith("API unreachable", StringComparison.OrdinalIgnoreCase) ||
+                StatusMessage.StartsWith("Server error (HTTP 500)", StringComparison.OrdinalIgnoreCase))
+            {
+                StatusMessage = string.Empty;
+            }
+            IsSuccess = true;
         }
         catch (OperationCanceledException)
         {
             // Superseded by a newer refresh.
         }
-        catch
+        catch (ApiClientException ex)
         {
             Students.Clear();
             IsSuccess = false;
-            StatusMessage = "Unable to load students from PostgreSQL. Check connection and retry.";
+            StatusMessage = ex.Message;
         }
         finally
         {
@@ -117,14 +120,14 @@ public partial class StudentsViewModel : ObservableObject
 
         try
         {
-            var history = await _queryService.GetStudentHistoryAsync(studentId, token);
+            var history = await _apiClient.GetStudentBorrowingsAsync(studentId, token);
 
             if (token.IsCancellationRequested)
                 return;
 
             StudentHistory.Clear();
             foreach (var b in history)
-                StudentHistory.Add(BorrowingDisplayItem.FromEntity(b));
+                StudentHistory.Add(b);
 
             HistoryEmptyMessage = StudentHistory.Count == 0
                 ? "This student has no active or returned borrowing history."
@@ -134,20 +137,12 @@ public partial class StudentsViewModel : ObservableObject
         {
             // Superseded by selecting another student.
         }
-        catch (InvalidOperationException ex)
+        catch (ApiClientException ex)
         {
             StudentHistory.Clear();
             IsSuccess = false;
             HistoryErrorMessage = ex.Message;
             StatusMessage = ex.Message;
-        }
-        catch
-        {
-            StudentHistory.Clear();
-            IsSuccess = false;
-            const string msg = "Unable to load student borrowing history from PostgreSQL. Check connection and retry.";
-            HistoryErrorMessage = msg;
-            StatusMessage = msg;
         }
         finally
         {
@@ -162,18 +157,22 @@ public partial class StudentsViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var result = await _studentService.RegisterAsync(NewStudentNumber, NewName, NewContactInfo);
-            IsSuccess = result.Success;
-            StatusMessage = result.Message;
-
+            var result = await _apiClient.CreateStudentAsync(NewStudentNumber, NewName, NewContactInfo);
             if (result.Success)
             {
                 NewStudentNumber = string.Empty;
                 NewName = string.Empty;
                 NewContactInfo = string.Empty;
                 await LoadAsync();
-                if (result.Student is not null)
-                    SelectedStudent = Students.FirstOrDefault(s => s.Id == result.Student.Id);
+                if (result.Data is not null)
+                    SelectedStudent = Students.FirstOrDefault(s => s.Id == result.Data.Id);
+                IsSuccess = true;
+                StatusMessage = result.Message;
+            }
+            else
+            {
+                IsSuccess = false;
+                StatusMessage = result.Message;
             }
         }
         finally
@@ -195,17 +194,23 @@ public partial class StudentsViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var result = await _studentService.UpdateAsync(
+            var result = await _apiClient.UpdateStudentAsync(
                 SelectedStudent.Id,
                 EditStudentNumber,
                 EditName,
                 EditContactInfo);
 
-            IsSuccess = result.Success;
-            StatusMessage = result.Message;
-
             if (result.Success)
+            {
                 await LoadAsync();
+                IsSuccess = true;
+                StatusMessage = result.Message;
+            }
+            else
+            {
+                IsSuccess = false;
+                StatusMessage = result.Message;
+            }
         }
         finally
         {
@@ -231,12 +236,18 @@ public partial class StudentsViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var result = await _studentService.ChangeEligibilityAsync(SelectedStudent.Id, allow);
-            IsSuccess = result.Success;
-            StatusMessage = result.Message;
-
+            var result = await _apiClient.UpdateStudentEligibilityAsync(SelectedStudent.Id, allow);
             if (result.Success)
+            {
                 await LoadAsync();
+                IsSuccess = true;
+                StatusMessage = result.Message;
+            }
+            else
+            {
+                IsSuccess = false;
+                StatusMessage = result.Message;
+            }
         }
         finally
         {

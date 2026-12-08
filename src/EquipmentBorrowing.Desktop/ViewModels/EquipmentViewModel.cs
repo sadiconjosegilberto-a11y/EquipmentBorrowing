@@ -5,15 +5,14 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using EquipmentBorrowing.Application.Services;
+using EquipmentBorrowing.Desktop.Services;
 using EquipmentBorrowing.Domain;
 
 namespace EquipmentBorrowing.Desktop.ViewModels;
 
 public partial class EquipmentViewModel : ObservableObject
 {
-    private readonly BorrowEquipmentService _borrowService;
-    private readonly BorrowingQueryService _queryService;
+    private readonly EquipmentBorrowingApiClient _apiClient;
     private CancellationTokenSource? _loadCts;
 
     public ObservableCollection<Equipment> EquipmentItems { get; } = new();
@@ -30,12 +29,9 @@ public partial class EquipmentViewModel : ObservableObject
     [ObservableProperty] private string _statusMessage = string.Empty;
     [ObservableProperty] private bool _isSuccess;
 
-    public EquipmentViewModel(
-        BorrowEquipmentService borrowService,
-        BorrowingQueryService queryService)
+    public EquipmentViewModel(EquipmentBorrowingApiClient apiClient)
     {
-        _borrowService = borrowService;
-        _queryService = queryService;
+        _apiClient = apiClient;
     }
 
     partial void OnShowAvailableOnlyChanged(bool value) => _ = LoadAsync();
@@ -53,11 +49,8 @@ public partial class EquipmentViewModel : ObservableObject
 
         try
         {
-            var equipment = ShowAvailableOnly
-                ? await _queryService.GetAvailableEquipmentAsync(token)
-                : await _queryService.GetEquipmentCatalogAsync(token);
-
-            var students = await _queryService.GetAllStudentsAsync(token);
+            var equipment = await _apiClient.GetEquipmentAsync(ShowAvailableOnly, token);
+            var students = await _apiClient.GetStudentsAsync(null, token);
 
             if (token.IsCancellationRequested)
                 return;
@@ -74,16 +67,23 @@ public partial class EquipmentViewModel : ObservableObject
             EmptyMessage = EquipmentItems.Count == 0
                 ? (ShowAvailableOnly ? "No equipment items are currently available." : "No equipment registered in the catalog.")
                 : string.Empty;
+
+            if (StatusMessage.StartsWith("API unreachable", StringComparison.OrdinalIgnoreCase) ||
+                StatusMessage.StartsWith("Server error (HTTP 500)", StringComparison.OrdinalIgnoreCase))
+            {
+                StatusMessage = string.Empty;
+            }
+            IsSuccess = true;
         }
         catch (OperationCanceledException)
         {
             // Superseded by a newer load request.
         }
-        catch
+        catch (ApiClientException ex)
         {
             EquipmentItems.Clear();
             IsSuccess = false;
-            StatusMessage = "Unable to retrieve catalog data from PostgreSQL. Check connection and retry.";
+            StatusMessage = ex.Message;
         }
         finally
         {
@@ -151,18 +151,22 @@ public partial class EquipmentViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var result = await _borrowService.ExecuteAsync(
+            var result = await _apiClient.CreateBorrowingAsync(
                 SelectedStudent.Id,
                 SelectedEquipment.Id,
                 ExpectedReturnDate.Value);
 
-            IsSuccess = result.Success;
-            StatusMessage = result.Success
-                ? $"Borrowing #{result.Borrowing!.Id} created successfully."
-                : result.FailureReason ?? "Borrowing rejected.";
-
             if (result.Success)
+            {
                 await LoadAsync();
+                IsSuccess = true;
+                StatusMessage = result.Message;
+            }
+            else
+            {
+                IsSuccess = false;
+                StatusMessage = result.Message;
+            }
         }
         finally
         {
@@ -191,20 +195,22 @@ public partial class EquipmentViewModel : ObservableObject
         try
         {
             var ids = CheckoutCart.Select(e => e.Id).ToList();
-            var result = await _borrowService.CheckoutMultipleAsync(
+            var result = await _apiClient.CreateCheckoutAsync(
                 SelectedStudent.Id,
                 ids,
                 ExpectedReturnDate.Value);
-
-            IsSuccess = result.Success;
-            StatusMessage = result.Success
-                ? $"Checked out {result.Borrowings.Count} items atomically."
-                : result.FailureReason ?? "Multi-item checkout rejected.";
 
             if (result.Success)
             {
                 CheckoutCart.Clear();
                 await LoadAsync();
+                IsSuccess = true;
+                StatusMessage = result.Message;
+            }
+            else
+            {
+                IsSuccess = false;
+                StatusMessage = result.Message;
             }
         }
         finally

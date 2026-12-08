@@ -1,6 +1,7 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:EquipmentBorrowing.Desktop.ViewModels"
+             xmlns:domain="using:EquipmentBorrowing.Domain"
              x:Class="EquipmentBorrowing.Desktop.Views.BorrowingsView"
              x:DataType="vm:BorrowingsViewModel">
 
@@ -28,9 +29,46 @@
 			<Button Content="Reset" Command="{Binding ClearFiltersCommand}" Margin="0 0 0 4"/>
 		</WrapPanel>
 
-		<Grid Grid.Row="1" ColumnDefinitions="*,220" Margin="0 0 0 8">
+		<!-- Main 3-Column Master-Detail Layout (Matches Students & History) -->
+		<Grid Grid.Row="1" ColumnDefinitions="260,*,260" Margin="0 0 0 8">
+
+			<!-- Left: Borrowers / Students Filter List -->
 			<DockPanel Grid.Column="0" Margin="0 0 12 0">
-				<TextBlock DockPanel.Dock="Top" Text="Borrowing Records" Classes="SectionHeader" Margin="0 0 0 8"/>
+				<Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto,Auto" Margin="0 0 0 8">
+					<TextBlock Grid.Column="0" Text="Borrowers" Classes="SectionHeader" VerticalAlignment="Center"/>
+					<Button Grid.Column="1" Content="Show All" Command="{Binding ClearSelectedStudentCommand}"
+							IsEnabled="{Binding SelectedStudent, Converter={x:Static ObjectConverters.IsNotNull}}"
+							Margin="0 0 4 0"/>
+					<Button Grid.Column="2" Content="Refresh" Command="{Binding LoadCommand}"/>
+				</Grid>
+
+				<TextBlock DockPanel.Dock="Top"
+						   Text="Select a student to filter their borrowed items, or view all below."
+						   TextWrapping="Wrap" Classes="ItemSubtitle" Margin="0 0 0 6"/>
+
+				<ListBox ItemsSource="{Binding Students}" SelectedItem="{Binding SelectedStudent}">
+					<ListBox.ItemTemplate>
+						<DataTemplate x:DataType="domain:Student">
+							<StackPanel Margin="2">
+								<TextBlock Text="{Binding Name}" Classes="ItemTitle"/>
+								<TextBlock Text="{Binding StudentNumber}" Classes="ItemSubtitle"/>
+								<TextBlock Text="Allowed to Borrow" IsVisible="{Binding IsAllowedToBorrow}" Classes="ItemSubtitle"/>
+								<TextBlock Text="Restricted" IsVisible="{Binding !IsAllowedToBorrow}" Classes="ItemSubtitle"/>
+							</StackPanel>
+						</DataTemplate>
+					</ListBox.ItemTemplate>
+				</ListBox>
+			</DockPanel>
+
+			<!-- Center: Borrowing Records (Clear Student <-> Equipment Pairing) -->
+			<DockPanel Grid.Column="1" Margin="0 0 12 0">
+				<StackPanel DockPanel.Dock="Top" Margin="0 0 0 8">
+					<TextBlock Text="Borrowing Records" Classes="SectionHeader"/>
+					<TextBlock Text="{Binding SelectedStudent.Name, StringFormat='Filtered by Student: {0}'}"
+							   IsVisible="{Binding SelectedStudent, Converter={x:Static ObjectConverters.IsNotNull}}"
+							   Classes="ItemSubtitle" Margin="0 2 0 0"/>
+				</StackPanel>
+
 				<TextBlock DockPanel.Dock="Top" Text="Loading borrowings..."
 						   IsVisible="{Binding IsLoading}" Classes="ItemSubtitle" Margin="0 0 0 6"/>
 				<TextBlock DockPanel.Dock="Top" Text="{Binding EmptyMessage}"
@@ -43,15 +81,39 @@
 						<DataTemplate x:DataType="vm:BorrowingDisplayItem">
 							<Border Classes="BorrowingCard">
 								<Grid ColumnDefinitions="*,Auto">
-									<StackPanel Grid.Column="0">
-										<TextBlock Text="{Binding EquipmentName}" Classes="ItemTitle"/>
-										<TextBlock Text="{Binding StudentName, StringFormat='Student: {0}'}" Classes="ItemSubtitle"/>
-										<TextBlock Text="{Binding DateBorrowed, StringFormat='Checked Out: {0:MMM dd, yyyy}'}" Classes="ItemSubtitle"/>
-										<TextBlock Text="{Binding ExpectedReturnDate, StringFormat='Expected Return: {0:MMM dd, yyyy}'}" Classes="ItemSubtitle"/>
-										<TextBlock Text="{Binding ReturnedDate, StringFormat='Returned: {0:MMM dd, yyyy}', TargetNullValue='Status: Active'}" Classes="ItemSubtitle"/>
+									<StackPanel Grid.Column="0" Spacing="2">
+										<StackPanel Orientation="Horizontal" Spacing="6">
+											<TextBlock Text="{Binding EquipmentName}" Classes="ItemTitle"/>
+											<TextBlock Text="{Binding EquipmentIdentifier, StringFormat='({0})'}"
+													   Classes="ItemSubtitle" VerticalAlignment="Center"/>
+										</StackPanel>
+
+										<StackPanel Orientation="Horizontal" Spacing="4">
+											<TextBlock Text="{Binding StudentName, StringFormat='Borrowed by: {0}'}"
+													   Classes="FormValue"/>
+											<TextBlock Text="{Binding StudentNumber, StringFormat='[{0}]'}"
+													   Classes="ItemSubtitle" VerticalAlignment="Center"/>
+										</StackPanel>
+
+										<TextBlock Text="{Binding DateBorrowed, StringFormat='Out: {0:MMM dd, yyyy}'}" Classes="ItemSubtitle"/>
+										<TextBlock Text="{Binding ExpectedReturnDate, StringFormat='Due: {0:MMM dd, yyyy}'}" Classes="ItemSubtitle"/>
+										<TextBlock Text="{Binding ReturnedDate, StringFormat='Returned: {0:MMM dd, yyyy}'}"
+												   IsVisible="{Binding ReturnedDate, Converter={x:Static ObjectConverters.IsNotNull}}"
+												   Classes="ItemSubtitle"/>
 									</StackPanel>
-									<TextBlock Grid.Column="1" Text="{Binding BorrowingId, StringFormat='#{0}'}"
-											   Classes="ItemSubtitle" VerticalAlignment="Top"/>
+
+									<StackPanel Grid.Column="1" HorizontalAlignment="Right" Spacing="6">
+										<TextBlock Text="{Binding BorrowingId, StringFormat='#{0}'}"
+												   Classes="ItemSubtitle" HorizontalAlignment="Right"/>
+										<Border Classes="StatusBadge Unavailable"
+												IsVisible="{Binding ReturnedDate, Converter={x:Static ObjectConverters.IsNull}}">
+											<TextBlock Text="Active" Classes="BadgeText"/>
+										</Border>
+										<Border Classes="StatusBadge Available"
+												IsVisible="{Binding ReturnedDate, Converter={x:Static ObjectConverters.IsNotNull}}">
+											<TextBlock Text="Returned" Classes="BadgeText"/>
+										</Border>
+									</StackPanel>
 								</Grid>
 							</Border>
 						</DataTemplate>
@@ -59,20 +121,45 @@
 				</ListBox>
 			</DockPanel>
 
-			<StackPanel Grid.Column="1" Spacing="12" VerticalAlignment="Top">
-				<TextBlock Text="Return Equipment" Classes="SectionHeader"/>
-				<TextBlock Text="Select an active borrowing from the list, then click Return."
-						   TextWrapping="Wrap" Classes="FormLabel"/>
-				<StackPanel Spacing="4">
-					<TextBlock Text="Selected" Classes="FormLabel"/>
-					<TextBlock Text="{Binding SelectedBorrowing.EquipmentName, FallbackValue='None selected'}"
-							   Classes="FormValue"/>
+			<!-- Right: Selected Loan Details & Return Action -->
+			<ScrollViewer Grid.Column="2">
+				<StackPanel Spacing="10">
+					<TextBlock Text="Return Equipment" Classes="SectionHeader"/>
+					<TextBlock Text="Select an active borrowing from the list, then click Return."
+							   TextWrapping="Wrap" Classes="FormLabel"/>
+
+					<StackPanel Spacing="2">
+						<TextBlock Text="Selected Equipment" Classes="FormLabel"/>
+						<TextBlock Text="{Binding SelectedBorrowing.EquipmentName, FallbackValue='None selected'}"
+								   Classes="FormValue" TextWrapping="Wrap"/>
+						<TextBlock Text="{Binding SelectedBorrowing.EquipmentIdentifier, StringFormat='Code: {0}'}"
+								   IsVisible="{Binding SelectedBorrowing, Converter={x:Static ObjectConverters.IsNotNull}}"
+								   Classes="ItemSubtitle"/>
+					</StackPanel>
+
+					<StackPanel Spacing="2"
+								IsVisible="{Binding SelectedBorrowing, Converter={x:Static ObjectConverters.IsNotNull}}">
+						<TextBlock Text="Borrowed By" Classes="FormLabel"/>
+						<TextBlock Text="{Binding SelectedBorrowing.StudentName}" Classes="FormValue" TextWrapping="Wrap"/>
+						<TextBlock Text="{Binding SelectedBorrowing.StudentNumber, StringFormat='Student No.: {0}'}"
+								   Classes="ItemSubtitle"/>
+					</StackPanel>
+
+					<StackPanel Spacing="2"
+								IsVisible="{Binding SelectedBorrowing, Converter={x:Static ObjectConverters.IsNotNull}}">
+						<TextBlock Text="Loan Dates" Classes="FormLabel"/>
+						<TextBlock Text="{Binding SelectedBorrowing.DateBorrowed, StringFormat='Checked Out: {0:MMM dd, yyyy}'}"
+								   Classes="ItemSubtitle"/>
+						<TextBlock Text="{Binding SelectedBorrowing.ExpectedReturnDate, StringFormat='Expected Return: {0:MMM dd, yyyy}'}"
+								   Classes="ItemSubtitle"/>
+					</StackPanel>
+
+					<Button Content="Return Equipment"
+							Command="{Binding ReturnCommand}"
+							Classes="PrimaryButton"
+							HorizontalAlignment="Stretch"/>
 				</StackPanel>
-				<Button Content="Return Equipment"
-						Command="{Binding ReturnCommand}"
-						Classes="PrimaryButton"
-						HorizontalAlignment="Stretch"/>
-			</StackPanel>
+			</ScrollViewer>
 		</Grid>
 
 		<Border Grid.Row="2" Classes="StatusBar"

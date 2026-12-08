@@ -1,23 +1,27 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using EquipmentBorrowing.Application.Interfaces;
-using EquipmentBorrowing.Application.Services;
+using EquipmentBorrowing.Desktop.Services;
 using EquipmentBorrowing.Domain;
 
 namespace EquipmentBorrowing.Desktop.ViewModels;
 
 public partial class BorrowingsViewModel : ObservableObject
 {
-    private readonly ReturnEquipmentService _returnService;
-    private readonly BorrowingQueryService _queryService;
+    private readonly EquipmentBorrowingApiClient _apiClient;
     private CancellationTokenSource? _loadCts;
+    private IReadOnlyList<BorrowingDisplayItem> _allFetchedBorrowings = Array.Empty<BorrowingDisplayItem>();
+    private bool _isUpdatingStudents;
 
+    public ObservableCollection<Student> Students { get; } = new();
     public ObservableCollection<BorrowingDisplayItem> Borrowings { get; } = new();
 
+    [ObservableProperty] private Student? _selectedStudent;
     [ObservableProperty] private BorrowingDisplayItem? _selectedBorrowing;
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private int _statusFilterIndex; // 0 = Active, 1 = Returned, 2 = All
@@ -28,12 +32,18 @@ public partial class BorrowingsViewModel : ObservableObject
     [ObservableProperty] private string _statusMessage = string.Empty;
     [ObservableProperty] private bool _isSuccess;
 
-    public BorrowingsViewModel(
-        ReturnEquipmentService returnService,
-        BorrowingQueryService queryService)
+    public BorrowingsViewModel(EquipmentBorrowingApiClient apiClient)
     {
-        _returnService = returnService;
-        _queryService = queryService;
+        _apiClient = apiClient;
+    }
+
+    partial void OnSelectedStudentChanged(Student? value)
+    {
+        if (_isUpdatingStudents)
+            return;
+
+        SelectedBorrowing = null;
+        ApplyStudentFilter();
     }
 
     partial void OnStatusFilterIndexChanged(int value) => _ = LoadAsync();
@@ -53,44 +63,67 @@ public partial class BorrowingsViewModel : ObservableObject
 
         try
         {
-            BorrowingStatus? statusFilter = StatusFilterIndex switch
+            var selectedStudentId = SelectedStudent?.Id;
+            var students = await _apiClient.GetStudentsAsync(null, token);
+
+            if (token.IsCancellationRequested)
+                return;
+
+            _isUpdatingStudents = true;
+            try
             {
-                0 => BorrowingStatus.Active,
-                1 => BorrowingStatus.Returned,
-                _ => null
+                Students.Clear();
+                foreach (var s in students)
+                    Students.Add(s);
+
+                SelectedStudent = selectedStudentId.HasValue
+                    ? Students.FirstOrDefault(s => s.Id == selectedStudentId.Value)
+                    : null;
+            }
+            finally
+            {
+                _isUpdatingStudents = false;
+            }
+
+            var status = StatusFilterIndex switch
+            {
+                0 => "Active",
+                1 => "Returned",
+                _ => "All"
             };
 
-            var sortField = SortFieldIndex == 1
-                ? BorrowingSortField.ExpectedReturnDate
-                : BorrowingSortField.CheckoutDate;
+            var sort = SortFieldIndex == 1 ? "expectedReturnDate" : "borrowedDate";
+            var direction = SortAscending ? "asc" : "desc";
 
-            var records = await _queryService.SearchBorrowingsAsync(
+            _allFetchedBorrowings = await _apiClient.GetBorrowingsAsync(
                 SearchText,
-                statusFilter,
-                sortField,
-                SortAscending,
+                status,
+                sort,
+                direction,
                 token);
 
             if (token.IsCancellationRequested)
                 return;
 
-            Borrowings.Clear();
-            foreach (var b in records)
-                Borrowings.Add(BorrowingDisplayItem.FromEntity(b));
+            ApplyStudentFilter();
 
-            EmptyMessage = Borrowings.Count == 0
-                ? "No borrowing records match the current criteria."
-                : string.Empty;
+            if (StatusMessage.StartsWith("API unreachable", StringComparison.OrdinalIgnoreCase) ||
+                StatusMessage.StartsWith("Server error (HTTP 500)", StringComparison.OrdinalIgnoreCase))
+            {
+                StatusMessage = string.Empty;
+            }
+            IsSuccess = true;
         }
         catch (OperationCanceledException)
         {
             // Superseded by a newer query.
         }
-        catch
+        catch (ApiClientException ex)
         {
+            _allFetchedBorrowings = Array.Empty<BorrowingDisplayItem>();
             Borrowings.Clear();
             IsSuccess = false;
-            StatusMessage = "Unable to retrieve borrowings from PostgreSQL. Check connection and retry.";
+            StatusMessage = ex.Message;
         }
         finally
         {
@@ -99,10 +132,50 @@ public partial class BorrowingsViewModel : ObservableObject
         }
     }
 
+    private void ApplyStudentFilter()
+    {
+        var previousBorrowingId = SelectedBorrowing?.BorrowingId;
+
+        var filteredRecords = SelectedStudent is null
+            ? _allFetchedBorrowings
+            : _allFetchedBorrowings.Where(b => string.Equals(
+                b.StudentNumber,
+                SelectedStudent.StudentNumber,
+                StringComparison.OrdinalIgnoreCase)).ToList();
+
+        Borrowings.Clear();
+        foreach (var b in filteredRecords)
+            Borrowings.Add(b);
+
+        if (previousBorrowingId.HasValue)
+            SelectedBorrowing = Borrowings.FirstOrDefault(b => b.BorrowingId == previousBorrowingId.Value);
+
+        EmptyMessage = Borrowings.Count == 0
+            ? (SelectedStudent is null
+                ? "No borrowing records match the current criteria."
+                : $"No matching borrowing records found for {SelectedStudent.Name}.")
+            : string.Empty;
+    }
+
+    [RelayCommand]
+    private void ClearSelectedStudent()
+    {
+        SelectedStudent = null;
+    }
+
     [RelayCommand]
     private async Task ClearFiltersAsync()
     {
         SearchText = string.Empty;
+        _isUpdatingStudents = true;
+        try
+        {
+            SelectedStudent = null;
+        }
+        finally
+        {
+            _isUpdatingStudents = false;
+        }
         StatusFilterIndex = 0;
         SortFieldIndex = 0;
         SortAscending = false;
@@ -122,15 +195,18 @@ public partial class BorrowingsViewModel : ObservableObject
         IsLoading = true;
         try
         {
-            var result = await _returnService.ExecuteAsync(SelectedBorrowing.BorrowingId);
-
-            IsSuccess = result.Success;
-            StatusMessage = result.Success
-                ? "Equipment returned successfully."
-                : result.FailureReason ?? "Return rejected.";
-
+            var result = await _apiClient.ReturnBorrowingAsync(SelectedBorrowing.BorrowingId);
             if (result.Success)
+            {
                 await LoadAsync();
+                IsSuccess = true;
+                StatusMessage = result.Message;
+            }
+            else
+            {
+                IsSuccess = false;
+                StatusMessage = result.Message;
+            }
         }
         finally
         {

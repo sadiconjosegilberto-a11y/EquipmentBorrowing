@@ -1,14 +1,10 @@
 ﻿using System;
-using Avalonia;
+using System.Net.Http;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using EquipmentBorrowing.Application.Interfaces;
-using EquipmentBorrowing.Application.Services;
+using EquipmentBorrowing.Desktop.Services;
 using EquipmentBorrowing.Desktop.ViewModels;
 using EquipmentBorrowing.Desktop.Views;
-using EquipmentBorrowing.Infrastructure.Persistence;
-using EquipmentBorrowing.Infrastructure.Repositories;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EquipmentBorrowing.Desktop;
@@ -41,26 +37,18 @@ public partial class App : Avalonia.Application
 
     private static void ConfigureServices(IServiceCollection services)
     {
-        var connectionString = Environment.GetEnvironmentVariable("EQUIPMENT_BORROWING_CONNECTION")
-            ?? throw new InvalidOperationException(
-                "Set the EQUIPMENT_BORROWING_CONNECTION environment variable.");
+        var rawBaseUrl = Environment.GetEnvironmentVariable("EQUIPMENT_BORROWING_API_URL");
+        var apiBaseUrl = string.IsNullOrWhiteSpace(rawBaseUrl)
+            ? "http://localhost:5000/"
+            : rawBaseUrl.Trim().TrimEnd('/') + "/";
 
-        services.AddDbContextFactory<EquipmentBorrowingDbContext>(options =>
+        services.AddSingleton(new HttpClient
         {
-            options.UseNpgsql(connectionString);
+            BaseAddress = new Uri(apiBaseUrl),
+            Timeout = TimeSpan.FromSeconds(15)
         });
 
-        services.AddSingleton<IDatabaseInitializer, PostgresDatabaseInitializer>();
-
-        services.AddTransient<IStudentRepository, EfStudentRepository>();
-        services.AddTransient<IEquipmentRepository, EfEquipmentRepository>();
-        services.AddTransient<IBorrowingRepository, EfBorrowingRepository>();
-
-        services.AddTransient<BorrowEquipmentService>();
-        services.AddTransient<ReturnEquipmentService>();
-        services.AddTransient<StudentManagementService>();
-        services.AddTransient<EquipmentManagementService>();
-        services.AddTransient<BorrowingQueryService>();
+        services.AddSingleton<EquipmentBorrowingApiClient>();
 
         services.AddTransient<EquipmentViewModel>();
         services.AddTransient<BorrowingsViewModel>();
