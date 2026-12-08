@@ -1,0 +1,1079 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261208111221
+Username: ALAIAPC\Alaia
+RunAs User: ALAIAPC\Alaia
+Configuration Name: 
+Machine: ALAIAPC (Microsoft Windows NT 10.0.26300.0)
+Host Application: C:\WINDOWS\system32\WindowsPowerShell\v1.0\powershell.exe -NoExit -Command & { Import-Module "$env:VSAPPIDDIR\..\Tools\Microsoft.VisualStudio.DevShell.dll"; Enter-VsDevShell -SkipAutomaticLocation -SetDefaultWindowTitle -InstallPath $env:VSAPPIDDIR\..\..\}
+Process ID: 2556
+PSVersion: 5.1.26100.10068
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.10068
+BuildVersion: 10.0.26100.10068
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+Transcript started, output file is docs/lab5-t01-t06-evidence.txt
+Server Local Date: 2026-12-08 | E1 Due: 2026-12-07 | Active Due: 2026-12-10
+
+================ T01: Independent API Reads & OpenAPI ================
+
+
+--- DB SNAPSHOT (T01 Before) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | t
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+(4 rows)
+
+
+Method   : GET
+Path     : /api/v1/equipment?available=true
+Status   : 200
+Location :
+Body     : [{"id":2,"equipmentCode":"EQ-002","name":"Laptop","description":null,"isAvailable":true},{"id":3,"equipmentCode":"EQ-003","name":"Projector","description":null,"isAvailable":true},{"id":7,"equ
+           ipmentCode":"EQ-007","name":"Speaker","description":null,"isAvailable":true},{"id":6,"equipmentCode":"EQ-006","name":"Tripod","description":null,"isAvailable":true}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/students/1
+Status   : 200
+Location :
+Body     : {"id":1,"studentNumber":"ST-100","fullName":"Ada Cruz","contact":null,"isEligible":true}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/equipment/1
+Status   : 200
+Location :
+Body     : {"id":1,"equipmentCode":"EQ-001","name":"Camera","description":null,"isAvailable":false}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings/1
+Status   : 200
+Location :
+Body     : {"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"2026-12-07","returnedDate":null,"status":"Active"}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/students/1/borrowings
+Status   : 200
+Location :
+Body     : [{"id":2,"studentId":1,"studentNumber":"ST-100","studentName":"Ada Cruz","equipmentId":3,"equipmentCode":"EQ-003","equipmentName":"Projector","borrowedDate":"2026-11-30","expectedReturnDate":"
+           2026-12-10","returnedDate":"2026-12-06","status":"Returned"},{"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"2026-12-07","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/equipment/1/borrowings
+Status   : 200
+Location :
+Body     : [{"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"2026-12-07","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?status=Active
+Status   : 200
+Location :
+Body     : [{"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"202
+           6-12-07","returnedDate":null,"status":"Active"},{"id":3,"studentId":3,"studentNumber":"ST-300","studentName":"Cara Lim","equipmentId":4,"equipmentCode":"EQ-004","equipmentName":"Tablet","borro
+           wedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"},{"id":4,"studentId":3,"studentNumber":"ST-300","studentName":"Cara
+           Lim","equipmentId":5,"equipmentCode":"EQ-005","equipmentName":"Microphone","borrowedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/students/4/borrowings
+Status   : 200
+Location :
+Body     : []
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (404) Not Found."
+
+
+Method   : GET
+Path     : /api/v1/students/999999
+Status   : 404
+Location :
+Body     : {"code":"NOT_FOUND","message":"Student #999999 was not found."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (404) Not Found."
+
+
+Method   : GET
+Path     : /api/v1/unknown-route
+Status   : 404
+Location :
+Body     : {"code":"NOT_FOUND","message":"The requested endpoint or resource was not found."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (405) Method Not Allowed."
+
+
+Method   : DELETE
+Path     : /api/v1/students/1
+Status   : 405
+Location :
+Body     : {"code":"METHOD_NOT_ALLOWED","message":"The HTTP method is not supported for this endpoint."}
+
+
+
+OpenAPI Status: 200 | Path Templates Count: 11 (covering API-01..API-16)
+
+--- DB SNAPSHOT (T01 After) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | t
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+(4 rows)
+
+================ T02: Student Management & Eligibility ================
+
+
+
+Method   : POST
+Path     : /api/v1/students
+Status   : 201
+Location : http://localhost:5000/api/v1/students/5
+Body     : {"id":5,"studentNumber":"ST-500","fullName":"Eli Cruz","contact":null,"isEligible":true}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/students/5
+Status   : 200
+Location :
+Body     : {"id":5,"studentNumber":"ST-500","fullName":"Eli Cruz","contact":null,"isEligible":true}
+
+
+
+
+
+Method   : PUT
+Path     : /api/v1/students/5
+Status   : 200
+Location :
+Body     : {"id":5,"studentNumber":"ST-500","fullName":"Eli C. Cruz","contact":"09171234567","isEligible":true}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : POST
+Path     : /api/v1/students
+Status   : 400
+Location :
+Body     : {"code":"VALIDATION_ERROR","message":"fullName is required."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/students
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"Student number 'st-100' is already registered."}
+
+
+
+
+
+Method   : PATCH
+Path     : /api/v1/students/1/eligibility
+Status   : 200
+Location :
+Body     : {"id":1,"studentNumber":"ST-100","fullName":"Ada Cruz","contact":null,"isEligible":false}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"Selected student is restricted from borrowing."}
+
+
+
+
+
+Method   : POST
+Path     : /api/v1/borrowings/1/return
+Status   : 200
+Location :
+Body     : {"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"2026-12-07","returnedDate":"2026-12-08","status":"Returned"}
+
+
+
+
+
+Method   : PATCH
+Path     : /api/v1/students/1/eligibility
+Status   : 200
+Location :
+Body     : {"id":1,"studentNumber":"ST-100","fullName":"Ada Cruz","contact":null,"isEligible":true}
+
+
+
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 201
+Location : http://localhost:5000/api/v1/borrowings/5
+Body     : {"id":5,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}
+
+
+
+
+
+Method   : PATCH
+Path     : /api/v1/students/1/eligibility
+Status   : 200
+Location :
+Body     : {"id":1,"studentNumber":"ST-100","fullName":"Ada Cruz","contact":null,"isEligible":true}
+
+
+
+
+--- DB SNAPSHOT (T02 After) ---
+ Id | StudentNumber |    Name     | ContactInfo | IsAllowedToBorrow 
+----+---------------+-------------+-------------+-------------------
+  1 | ST-100        | Ada Cruz    |             | t
+  2 | ST-200        | Ben Diaz    |             | f
+  3 | ST-300        | Cara Lim    |             | t
+  4 | ST-400        | Dani Ong    |             | t
+  5 | ST-500        | Eli C. Cruz | 09171234567 | t
+(5 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | t
+  2 | EQ-002     | Laptop     |             | f
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         | 2026-12-08   | Returned
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+  5 |         1 |           2 | 2026-12-08   | 2026-12-10         |              | Active
+(5 rows)
+
+================ T03: Equipment Management & Protected State ================
+
+
+
+Method   : POST
+Path     : /api/v1/equipment
+Status   : 201
+Location : http://localhost:5000/api/v1/equipment/8
+Body     : {"id":8,"equipmentCode":"EQ-008","name":"Oscilloscope Probe","description":null,"isAvailable":true}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/equipment/8
+Status   : 200
+Location :
+Body     : {"id":8,"equipmentCode":"EQ-008","name":"Oscilloscope Probe","description":null,"isAvailable":true}
+
+
+
+
+
+Method   : PUT
+Path     : /api/v1/equipment/8
+Status   : 200
+Location :
+Body     : {"id":8,"equipmentCode":"EQ-008","name":"100MHz Oscilloscope Probe","description":"10x passive probe","isAvailable":true}
+
+
+
+
+
+Method   : PUT
+Path     : /api/v1/equipment/1
+Status   : 200
+Location :
+Body     : {"id":1,"equipmentCode":"EQ-001","name":"DSLR Camera","description":"Body + lens","isAvailable":false}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : PUT
+Path     : /api/v1/equipment/1
+Status   : 400
+Location :
+Body     : {"code":"VALIDATION_ERROR","message":"name is required."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/equipment
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"Equipment identifier 'eq-001' already exists."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : PUT
+Path     : /api/v1/equipment/1
+Status   : 400
+Location :
+Body     : {"code":"VALIDATION_ERROR","message":"The request field is required."}
+
+
+
+
+--- DB SNAPSHOT (T03 After) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |           Name            |    Description    | IsAvailable 
+----+------------+---------------------------+-------------------+-------------
+  1 | EQ-001     | DSLR Camera               | Body + lens       | f
+  2 | EQ-002     | Laptop                    |                   | t
+  3 | EQ-003     | Projector                 |                   | t
+  4 | EQ-004     | Tablet                    |                   | f
+  5 | EQ-005     | Microphone                |                   | f
+  6 | EQ-006     | Tripod                    |                   | t
+  7 | EQ-007     | Speaker                   |                   | t
+  8 | EQ-008     | 100MHz Oscilloscope Probe | 10x passive probe | t
+(8 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+(4 rows)
+
+================ T04: Single Issue, Return & Validation ================
+
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 201
+Location : http://localhost:5000/api/v1/borrowings/5
+Body     : {"id":5,"studentId":4,"studentNumber":"ST-400","studentName":"Dani
+           Ong","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings/5
+Status   : 200
+Location :
+Body     : {"id":5,"studentId":4,"studentNumber":"ST-400","studentName":"Dani
+           Ong","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"Selected student is restricted from borrowing."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"One or more selected equipment items are currently unavailable."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (404) Not Found."
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 404
+Location :
+Body     : {"code":"NOT_FOUND","message":"Selected student does not exist."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 400
+Location :
+Body     : {"code":"VALIDATION_ERROR","message":"Expected return date must be later than today's checkout date."}
+
+
+
+
+
+Method   : POST
+Path     : /api/v1/borrowings/5/return
+Status   : 200
+Location :
+Body     : {"id":5,"studentId":4,"studentNumber":"ST-400","studentName":"Dani
+           Ong","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":"2026-12-08","status":"Returned"}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings/5
+Status   : 200
+Location :
+Body     : {"id":5,"studentId":4,"studentNumber":"ST-400","studentName":"Dani
+           Ong","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":"2026-12-08","status":"Returned"}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/borrowings/5/return
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"Selected borrowing has already been returned."}
+
+
+
+
+--- DB SNAPSHOT (T04 After) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | t
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+  5 |         4 |           2 | 2026-12-08   | 2026-12-10         | 2026-12-08   | Returned
+(5 rows)
+
+================ T05: Multi-Item Checkout, Limit & Atomic Rollback ================
+
+-- T05.1: S4 + E2/E6 --
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 201
+Location :
+Body     : {"borrowings":[{"id":5,"studentId":4,"studentNumber":"ST-400","studentName":"Dani Ong","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedRe
+           turnDate":"2026-12-10","returnedDate":null,"status":"Active"},{"id":6,"studentId":4,"studentNumber":"ST-400","studentName":"Dani
+           Ong","equipmentId":6,"equipmentCode":"EQ-006","equipmentName":"Tripod","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}]}
+
+
+
+
+--- DB SNAPSHOT (T05.1 After) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | f
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | f
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+  5 |         4 |           2 | 2026-12-08   | 2026-12-10         |              | Active
+  6 |         4 |           6 | 2026-12-08   | 2026-12-10         |              | Active
+(6 rows)
+-- T05.2a: S3 (2 active) + E2 via API-10 (3 total) --
+
+
+
+Method   : POST
+Path     : /api/v1/borrowings
+Status   : 201
+Location : http://localhost:5000/api/v1/borrowings/5
+Body     : {"id":5,"studentId":3,"studentNumber":"ST-300","studentName":"Cara
+           Lim","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}
+
+
+
+
+--- DB SNAPSHOT (T05.2a After) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | f
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+  5 |         3 |           2 | 2026-12-08   | 2026-12-10         |              | Active
+(5 rows)
+-- T05.2b: S1 (1 active) + E2/E6 via API-11 (3 total) --
+
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 201
+Location :
+Body     : {"borrowings":[{"id":5,"studentId":1,"studentNumber":"ST-100","studentName":"Ada Cruz","equipmentId":2,"equipmentCode":"EQ-002","equipmentName":"Laptop","borrowedDate":"2026-12-08","expectedRe
+           turnDate":"2026-12-10","returnedDate":null,"status":"Active"},{"id":6,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":6,"equipmentCode":"EQ-006","equipmentName":"Tripod","borrowedDate":"2026-12-08","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}]}
+
+
+
+
+--- DB SNAPSHOT (T05.2b After) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | f
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | f
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+  5 |         1 |           2 | 2026-12-08   | 2026-12-10         |              | Active
+  6 |         1 |           6 | 2026-12-08   | 2026-12-10         |              | Active
+(6 rows)
+-- T05.2c: S3 (2 active) + E2/E6 via API-11 (4 -> 409) --
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"Borrowing limit exceeded. Student currently has 2 active item(s); maximum is 3."}
+
+
+
+
+--- DB SNAPSHOT (T05.2c After (Must have 0 new rows)) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | t
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+(4 rows)
+-- T05.3: Invalid Multi-Item Requests --
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 400
+Location :
+Body     : {"code":"VALIDATION_ERROR","message":"Duplicate equipment items are not allowed in a multi-item checkout."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 400
+Location :
+Body     : {"code":"VALIDATION_ERROR","message":"Multi-item checkout requires at least two distinct equipment items."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"One or more selected equipment items are currently unavailable."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (409) Conflict."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 409
+Location :
+Body     : {"code":"CONFLICT","message":"Selected student is restricted from borrowing."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (404) Not Found."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 404
+Location :
+Body     : {"code":"NOT_FOUND","message":"Selected student does not exist."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 400
+Location :
+Body     : {"code":"VALIDATION_ERROR","message":"Expected return date must be later than today's checkout date."}
+
+
+
+
+--- DB SNAPSHOT (T05.3 After (Must have 0 new rows)) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | t
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+(4 rows)
+-- T05.4: Injected Fault Before Commit (500 + Atomic Rollback) --
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (500) Internal Server Error."
+
+
+Method   : POST
+Path     : /api/v1/checkout-requests
+Status   : 500
+Location :
+Body     : {"code":"DATABASE_ERROR","message":"Database connection or operation failed. Verify PostgreSQL availability and try again."}
+
+
+
+
+--- DB SNAPSHOT (T05.4 After (Must have 0 new rows, E2/E6 IsAvailable=t)) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | t
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+(4 rows)
+
+================ T06: Histories, Search, Filters & Sorting ================
+
+
+
+Method   : GET
+Path     : /api/v1/students/1/borrowings
+Status   : 200
+Location :
+Body     : [{"id":2,"studentId":1,"studentNumber":"ST-100","studentName":"Ada Cruz","equipmentId":3,"equipmentCode":"EQ-003","equipmentName":"Projector","borrowedDate":"2026-11-30","expectedReturnDate":"
+           2026-12-10","returnedDate":"2026-12-06","status":"Returned"},{"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"2026-12-07","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/students/4/borrowings
+Status   : 200
+Location :
+Body     : []
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/equipment/1/borrowings
+Status   : 200
+Location :
+Body     : [{"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"2026-12-07","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/equipment/3/borrowings
+Status   : 200
+Location :
+Body     : [{"id":2,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":3,"equipmentCode":"EQ-003","equipmentName":"Projector","borrowedDate":"2026-11-30","expectedReturnDate":"2026-12-10","returnedDate":"2026-12-06","status":"Returned"}]
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (404) Not Found."
+
+
+Method   : GET
+Path     : /api/v1/students/999999/borrowings
+Status   : 404
+Location :
+Body     : {"code":"NOT_FOUND","message":"Selected student no longer exists."}
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (404) Not Found."
+
+
+Method   : GET
+Path     : /api/v1/equipment/999999/borrowings
+Status   : 404
+Location :
+Body     : {"code":"NOT_FOUND","message":"Selected equipment item no longer exists."}
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?search=aDa
+Status   : 200
+Location :
+Body     : [{"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"202
+           6-12-07","returnedDate":null,"status":"Active"},{"id":2,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":3,"equipmentCode":"EQ-003","equipmentName":"Projector","borrowedDate":"2026-11-30","expectedReturnDate":"2026-12-10","returnedDate":"2026-12-06","status":"Returned"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?search=st-300
+Status   : 200
+Location :
+Body     : [{"id":3,"studentId":3,"studentNumber":"ST-300","studentName":"Cara Lim","equipmentId":4,"equipmentCode":"EQ-004","equipmentName":"Tablet","borrowedDate":"2026-12-01","expectedReturnDate":"202
+           6-12-10","returnedDate":null,"status":"Active"},{"id":4,"studentId":3,"studentNumber":"ST-300","studentName":"Cara
+           Lim","equipmentId":5,"equipmentCode":"EQ-005","equipmentName":"Microphone","borrowedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?search=proj
+Status   : 200
+Location :
+Body     : [{"id":2,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":3,"equipmentCode":"EQ-003","equipmentName":"Projector","borrowedDate":"2026-11-30","expectedReturnDate":"2026-12-10","returnedDate":"2026-12-06","status":"Returned"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?status=Active
+Status   : 200
+Location :
+Body     : [{"id":1,"studentId":1,"studentNumber":"ST-100","studentName":"Ada Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"202
+           6-12-07","returnedDate":null,"status":"Active"},{"id":3,"studentId":3,"studentNumber":"ST-300","studentName":"Cara Lim","equipmentId":4,"equipmentCode":"EQ-004","equipmentName":"Tablet","borro
+           wedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"},{"id":4,"studentId":3,"studentNumber":"ST-300","studentName":"Cara
+           Lim","equipmentId":5,"equipmentCode":"EQ-005","equipmentName":"Microphone","borrowedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?status=Returned
+Status   : 200
+Location :
+Body     : [{"id":2,"studentId":1,"studentNumber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":3,"equipmentCode":"EQ-003","equipmentName":"Projector","borrowedDate":"2026-11-30","expectedReturnDate":"2026-12-10","returnedDate":"2026-12-06","status":"Returned"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?sort=expectedReturnDate&direction=desc
+Status   : 200
+Location :
+Body     : [{"id":2,"studentId":1,"studentNumber":"ST-100","studentName":"Ada Cruz","equipmentId":3,"equipmentCode":"EQ-003","equipmentName":"Projector","borrowedDate":"2026-11-30","expectedReturnDate":"
+           2026-12-10","returnedDate":"2026-12-06","status":"Returned"},{"id":3,"studentId":3,"studentNumber":"ST-300","studentName":"Cara Lim","equipmentId":4,"equipmentCode":"EQ-004","equipmentName":"T
+           ablet","borrowedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"},{"id":4,"studentId":3,"studentNumber":"ST-300","studentName":"Cara Lim","equipmentId
+           ":5,"equipmentCode":"EQ-005","equipmentName":"Microphone","borrowedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"},{"id":1,"studentId":1,"studentNum
+           ber":"ST-100","studentName":"Ada
+           Cruz","equipmentId":1,"equipmentCode":"EQ-001","equipmentName":"Camera","borrowedDate":"2026-11-29","expectedReturnDate":"2026-12-07","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?search=cara&status=Active&sort=expectedReturnDate&direction=desc
+Status   : 200
+Location :
+Body     : [{"id":3,"studentId":3,"studentNumber":"ST-300","studentName":"Cara Lim","equipmentId":4,"equipmentCode":"EQ-004","equipmentName":"Tablet","borrowedDate":"2026-12-01","expectedReturnDate":"202
+           6-12-10","returnedDate":null,"status":"Active"},{"id":4,"studentId":3,"studentNumber":"ST-300","studentName":"Cara
+           Lim","equipmentId":5,"equipmentCode":"EQ-005","equipmentName":"Microphone","borrowedDate":"2026-12-01","expectedReturnDate":"2026-12-10","returnedDate":null,"status":"Active"}]
+
+
+
+
+
+Method   : GET
+Path     : /api/v1/borrowings?search=NO_SUCH_MATCH
+Status   : 200
+Location :
+Body     : []
+
+
+
+PS>TerminatingError(Invoke-WebRequest): "The remote server returned an error: (400) Bad Request."
+
+
+Method   : GET
+Path     : /api/v1/borrowings?status=Overdue
+Status   : 400
+Location :
+Body     : {"code":"INVALID_STATUS","message":"status must be Active, Returned, or All."}
+
+
+
+
+--- DB SNAPSHOT (T06 After) ---
+ Id | StudentNumber |   Name   | ContactInfo | IsAllowedToBorrow 
+----+---------------+----------+-------------+-------------------
+  1 | ST-100        | Ada Cruz |             | t
+  2 | ST-200        | Ben Diaz |             | f
+  3 | ST-300        | Cara Lim |             | t
+  4 | ST-400        | Dani Ong |             | t
+(4 rows)
+ Id | Identifier |    Name    | Description | IsAvailable 
+----+------------+------------+-------------+-------------
+  1 | EQ-001     | Camera     |             | f
+  2 | EQ-002     | Laptop     |             | t
+  3 | EQ-003     | Projector  |             | t
+  4 | EQ-004     | Tablet     |             | f
+  5 | EQ-005     | Microphone |             | f
+  6 | EQ-006     | Tripod     |             | t
+  7 | EQ-007     | Speaker    |             | t
+(7 rows)
+ Id | StudentId | EquipmentId | DateBorrowed | ExpectedReturnDate | ReturnedDate |  Status  
+----+-----------+-------------+--------------+--------------------+--------------+----------
+  1 |         1 |           1 | 2026-11-29   | 2026-12-07         |              | Active
+  2 |         1 |           3 | 2026-11-30   | 2026-12-10         | 2026-12-06   | Returned
+  3 |         3 |           4 | 2026-12-01   | 2026-12-10         |              | Active
+  4 |         3 |           5 | 2026-12-01   | 2026-12-10         |              | Active
+(4 rows)
+**********************
+Windows PowerShell transcript end
+End time: 20261208111226
+**********************

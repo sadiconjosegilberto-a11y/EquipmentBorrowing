@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -8,8 +8,11 @@ using EquipmentBorrowing.Api.Models;
 using EquipmentBorrowing.Application.Interfaces;
 using EquipmentBorrowing.Application.Services;
 using EquipmentBorrowing.Domain;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace EquipmentBorrowing.Api.Controllers;
 
@@ -175,12 +178,20 @@ public sealed class BorrowingsController : ControllerBase
         if (request.EquipmentIds.Any(id => id <= 0))
             return NotFound(new ApiErrorResponse("NOT_FOUND", "One or more selected equipment items do not exist."));
 
+        Func<Task>? faultHook = null;
+        var env = HttpContext.RequestServices.GetService<IWebHostEnvironment>();
+        if (env?.IsDevelopment() == true &&
+            string.Equals(Request.Headers["X-Test-Fault"], "before-commit", StringComparison.OrdinalIgnoreCase))
+        {
+            faultHook = () => throw new Exception("Simulated fault injected after write attempt before commit.");
+        }
+
         var expectedReturnDate = request.ExpectedReturnDate!.Value.ToDateTime(TimeOnly.MinValue);
         var result = await _borrowService.CheckoutMultipleAsync(
             request.StudentId.Value,
             request.EquipmentIds,
             expectedReturnDate,
-            null,
+            faultHook,
             cancellationToken);
 
         if (!result.Success)
