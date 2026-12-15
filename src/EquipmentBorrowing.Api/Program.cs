@@ -19,6 +19,8 @@ var connectionString = Environment.GetEnvironmentVariable("EQUIPMENT_BORROWING_C
     ?? throw new InvalidOperationException(
         "Set the EQUIPMENT_BORROWING_CONNECTION environment variable before starting the API.");
 
+builder.Services.AddSingleton(TimeProvider.System);
+
 builder.Services.AddDbContextFactory<EquipmentBorrowingDbContext>(options =>
 {
     options.UseNpgsql(connectionString);
@@ -109,3 +111,5 @@ app.MapOpenApi();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
