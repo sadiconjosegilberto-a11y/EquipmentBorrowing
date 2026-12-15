@@ -24,16 +24,18 @@ public class ReturnEquipmentResult
 public class ReturnEquipmentService
 {
     private readonly IBorrowingRepository _borrowingRepository;
+    private readonly TimeProvider _timeProvider;
 
-    public ReturnEquipmentService(IBorrowingRepository borrowingRepository)
+    public ReturnEquipmentService(IBorrowingRepository borrowingRepository, TimeProvider? timeProvider = null)
     {
         _borrowingRepository = borrowingRepository;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public ReturnEquipmentService(
         IBorrowingRepository borrowingRepository,
         IEquipmentRepository equipmentRepository)
-        : this(borrowingRepository)
+        : this(borrowingRepository, TimeProvider.System)
     {
     }
 
@@ -46,7 +48,8 @@ public class ReturnEquipmentService
 
         try
         {
-            await _borrowingRepository.ReturnBorrowingAsync(borrowingId, DateTime.Today, cancellationToken);
+            var returnDate = _timeProvider.GetLocalNow().Date;
+            await _borrowingRepository.ReturnBorrowingAsync(borrowingId, returnDate, cancellationToken);
             return ReturnEquipmentResult.Ok();
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)

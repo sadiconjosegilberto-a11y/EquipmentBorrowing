@@ -11,7 +11,8 @@ public static class ApiErrorMapper
     {
         if (isUnknownOutcome ||
             message.Contains("Database connection or operation failed", StringComparison.OrdinalIgnoreCase) ||
-            message.Contains("Connection was interrupted", StringComparison.OrdinalIgnoreCase))
+            message.Contains("Connection was interrupted", StringComparison.OrdinalIgnoreCase) ||
+            message.Contains("Simulated fault", StringComparison.OrdinalIgnoreCase))
         {
             return new ObjectResult(new ApiErrorResponse("DATABASE_ERROR", message))
             {

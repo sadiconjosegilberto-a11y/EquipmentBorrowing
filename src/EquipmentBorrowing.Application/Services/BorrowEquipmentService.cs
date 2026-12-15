@@ -34,17 +34,19 @@ public class BorrowEquipmentResult
 public class BorrowEquipmentService
 {
     private readonly IBorrowingRepository _borrowingRepository;
+    private readonly TimeProvider _timeProvider;
 
-    public BorrowEquipmentService(IBorrowingRepository borrowingRepository)
+    public BorrowEquipmentService(IBorrowingRepository borrowingRepository, TimeProvider? timeProvider = null)
     {
         _borrowingRepository = borrowingRepository;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public BorrowEquipmentService(
         IStudentRepository studentRepository,
         IEquipmentRepository equipmentRepository,
         IBorrowingRepository borrowingRepository)
-        : this(borrowingRepository)
+        : this(borrowingRepository, TimeProvider.System)
     {
     }
 
@@ -92,7 +94,7 @@ public class BorrowEquipmentService
         Func<Task>? beforeCommitHook,
         CancellationToken cancellationToken)
     {
-        var checkoutDate = DateTime.Today;
+        var checkoutDate = _timeProvider.GetLocalNow().Date;
         if (expectedReturnDate == default || expectedReturnDate.Date <= checkoutDate)
             return BorrowEquipmentResult.Fail("Expected return date must be later than today's checkout date.");
 

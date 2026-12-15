@@ -216,8 +216,8 @@ public sealed class BorrowingsController : ControllerBase
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<BorrowingDto>> ReturnBorrowing(
         int id,
-        [FromBody] ReturnBorrowingRequest request,
-        CancellationToken cancellationToken)
+        [FromBody] ReturnBorrowingRequest? request = null,
+        CancellationToken cancellationToken = default)
     {
         if (id <= 0)
             return NotFound(new ApiErrorResponse("NOT_FOUND", $"Borrowing #{id} was not found."));
