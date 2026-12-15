@@ -42,14 +42,6 @@ public class BorrowEquipmentService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public BorrowEquipmentService(
-        IStudentRepository studentRepository,
-        IEquipmentRepository equipmentRepository,
-        IBorrowingRepository borrowingRepository)
-        : this(borrowingRepository, TimeProvider.System)
-    {
-    }
-
     public Task<BorrowEquipmentResult> ExecuteAsync(
         int studentId,
         int equipmentId,

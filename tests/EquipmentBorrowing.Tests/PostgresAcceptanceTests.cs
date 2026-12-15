@@ -49,9 +49,8 @@ public class PostgresAcceptanceTests : IAsyncLifetime
     private ServiceProvider BuildFreshServices(string? overrideConn = null)
     {
         var services = new ServiceCollection();
-        services.AddDbContext<EquipmentBorrowingDbContext>(
+        services.AddDbContextFactory<EquipmentBorrowingDbContext>(
             opt => opt.UseNpgsql(overrideConn ?? _testConnectionString),
-            ServiceLifetime.Transient,
             ServiceLifetime.Transient);
 
         services.AddTransient<IStudentRepository, EfStudentRepository>();
@@ -208,9 +207,14 @@ public class PostgresAcceptanceTests : IAsyncLifetime
         var ret = sp.GetRequiredService<ReturnEquipmentService>();
         var query = sp.GetRequiredService<BorrowingQueryService>();
 
-        var s1 = (await studentMgmt.RegisterAsync("2026-0001", "Alice Santos", "alice@cmu.edu.ph")).Student!;
-        var s2 = (await studentMgmt.RegisterAsync("2026-0002", "Bob Reyes", null)).Student!;
-        var sEmpty = (await studentMgmt.RegisterAsync("2026-0003", "Charlie Cruz", null)).Student!;
+        var s1Reg = await studentMgmt.RegisterAsync("2026-9001", "Alice Santos", "alice@cmu.edu.ph");
+        var s2Reg = await studentMgmt.RegisterAsync("2026-9002", "Bob Reyes", null);
+        var sEmptyReg = await studentMgmt.RegisterAsync("2026-9003", "Charlie Cruz", null);
+        Assert.True(s1Reg.Success && s2Reg.Success && sEmptyReg.Success);
+
+        var s1 = s1Reg.Student!;
+        var s2 = s2Reg.Student!;
+        var sEmpty = sEmptyReg.Student!;
 
         var e1 = (await equipMgmt.RegisterAsync("LAB-901", "Fluke Scope", "Handheld")).Equipment!;
         var e2 = (await equipMgmt.RegisterAsync("LAB-902", "Rigol Generator", null)).Equipment!;
@@ -235,7 +239,7 @@ public class PostgresAcceptanceTests : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(() => query.GetEquipmentHistoryAsync(999999));
 
         // A09 Search, Filter, Sort
-        var byNumber = await query.SearchBorrowingsAsync("  2026-0001 ", null, BorrowingSortField.CheckoutDate, true);
+        var byNumber = await query.SearchBorrowingsAsync("  2026-9001 ", null, BorrowingSortField.CheckoutDate, true);
         Assert.Single(byNumber);
 
         var activeOnly = await query.SearchBorrowingsAsync(null, BorrowingStatus.Active, BorrowingSortField.ExpectedReturnDate, false);

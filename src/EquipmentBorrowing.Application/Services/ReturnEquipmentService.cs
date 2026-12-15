@@ -32,13 +32,6 @@ public class ReturnEquipmentService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
-    public ReturnEquipmentService(
-        IBorrowingRepository borrowingRepository,
-        IEquipmentRepository equipmentRepository)
-        : this(borrowingRepository, TimeProvider.System)
-    {
-    }
-
     public async Task<ReturnEquipmentResult> ExecuteAsync(
         int borrowingId,
         CancellationToken cancellationToken = default)
